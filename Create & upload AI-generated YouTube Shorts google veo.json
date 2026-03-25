@@ -1,0 +1,999 @@
+{
+  "name": "Create & upload AI-generated ASMR YouTube Shorts with Seedance, Fal AI, and GPT-4",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\n// Get the output field which may be a string or object\nlet data = input.output || input;\n\n// If it's a string, parse it\nif (typeof data === 'string') {\n  try {\n    // Remove markdown code blocks if present\n    const cleaned = data.replace(/```json|```/g, '').trim();\n    data = JSON.parse(cleaned);\n  } catch(e) {\n    // If parsing fails, return error item\n    return [{ json: { error: 'Could not parse JSON', raw: data } }];\n  }\n}\n\nconst scenes = [];\n\nfor (const [key, value] of Object.entries(data)) {\n  if (key.toLowerCase().startsWith('scene') && typeof value === 'string') {\n    scenes.push({\n      json: {\n        scene_key: key,\n        scene_prompt: value,\n        idea: data.idea || data.Idea || '',\n        environment: data.environment || data.Environment || '',\n        negative_prompt: data.negative_prompt || 'people talking, text overlay, watermark, voiceover, shaky cam, blurry, tourists',\n        aspect_ratio: data.aspect_ratio || '9:16',\n        duration: '8 seconds'\n      }\n    });\n  }\n}\n\nreturn scenes.slice(0, 1);"
+      },
+      "id": "25a59939-f6b6-4fae-8ed0-7808e008331c",
+      "name": "Unbundle Prompts",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        3376,
+        464
+      ],
+      "typeVersion": 2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "url": "={{$json.response.generateVideoResponse.generatedSamples[0].video.uri}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "9063eb02-8cd4-4b75-87f2-fdd59f56f26c",
+      "name": "Get Final Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        4368,
+        880
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DoR8VCH35rYJfvza",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "7edea676-00ad-4c17-8fd9-54e55e06dbc5",
+      "name": "Think",
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "position": [
+        2960,
+        768
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Take this travel/scenic reel idea and generate 3 Veo 3.1 scene prompts.\n\nIdea: \"{{ $json.idea }}\"\nEnvironment: \"{{ $json.environment }}\"\n\nScene 1 — INTIMATE DETAIL: Macro or close ground-level shot of a specific natural detail\nScene 2 — EPIC WIDE: Full landscape panoramic with dramatic aerial camera movement  \nScene 3 — MONEY SHOT: The single most cinematic scroll-stopping frame in 120fps slow motion\n\nUse the Think tool to verify each scene:\n- Does it open with camera movement?\n- Is there active natural motion (fog, waves, light, wind)?\n- Is lighting and color grade specified?\n- No people talking, no text overlays, no narration?\n\nOutput as valid JSON only.",
+        "options": {
+          "systemMessage": "=Role: You are a Veo 3.1 video prompt engineer specializing in viral cinematic \ntravel and scenic reels.\n\nTake the travel idea and generate 3 distinct Veo-ready scene prompts that together \nform a high-retention 8-second reel.\n\nRules:\n- No people talking. No narration. No text overlays. No hands.\n- Every scene: [CAMERA MOVE] → [SUBJECT] → [ACTION/MOTION] → [ENVIRONMENT] → \n  [LIGHTING] → [COLOR GRADE] → [SPEED]\n- Camera always moving: drone orbit, aerial push-in, ground tracking, crane rise\n- Natural motion required: fog, waves, clouds, light rays, water, wind in trees\n- Lighting must be intentional: golden hour, blue hour, storm light, \n  moonlight, aurora\n- Color grade direction: warm cinematic, cold desaturated, teal-orange, \n  high contrast vivid\n\nScene structure:\nScene 1 — INTIMATE DETAIL: Macro or close ground-level shot\nScene 2 — EPIC WIDE: Full landscape, dramatic aerial or crane movement\nScene 3 — MONEY SHOT: The most cinematic frame in slow motion\n\nOutput as JSON only:\n{\n  \"idea\": \"...\",\n  \"environment\": \"...\",\n  \"scene_1\": \"...\",\n  \"scene_2\": \"...\",\n  \"scene_3\": \"...\",\n  \"negative_prompt\": \"people talking, text overlay, watermark, voiceover, \n   shaky cam, blurry, tourists, crowds\",\n  \"aspect_ratio\": \"9:16\",\n  \"suggested_duration\": \"7-8 seconds\"\n}"
+        }
+      },
+      "id": "da01687e-ad98-42c0-bab5-057882d6709b",
+      "name": "Prompts AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        3088,
+        464
+      ],
+      "typeVersion": 1.9
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"Caption\": \"Diver Removes Nets Off Whale 🐋 #whalerescue #marinelife #oceanrescue #seahelpers #love #nature #instagood #explore #viral #savenature #oceanguardians #cleanoceans\",\n    \"Idea\": \"Diver carefully cuts tangled net from distressed whale in open sea\",\n    \"Environment\": \"Open ocean, sunlight beams through water, diver and whale, cinematic realism\",\n    \"Sound\": \"Primary sound description under 15 words\",\n    \"Status\": \"for production\"\n  }\n]\n"
+      },
+      "id": "64abf568-4e09-4e5c-bd12-7475e721a54c",
+      "name": "Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [
+        2816,
+        864
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "id": "d8c29c02-f396-4150-aa2c-550d7b123f9e",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        1872,
+        464
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"Idea\": \"An obsidian rock being sliced with a shimmering knife\",\n  \"Environment\": \"Clean studio table, subtle light reflections\",\n  \"Sound\": \"Crisp slicing, deep grinding, and delicate crumbling\",\n  \"Scene 1\": \"Extreme macro shot: a razor-sharp, polished knife blade presses into the dark, granular surface of an obsidian rock, just beginning to indent.\",\n  \"Scene 2\": \"Close-up: fine, iridescent dust particles erupt from the point of contact as the blade cuts deeper into the obsidian, catching the studio light.\",\n  \"Scene 3\": \"Mid-shot: the knife, held perfectly steady, has formed a shallow, clean groove across the obsidian's shimmering surface, revealing a new, smooth texture.\"\n}"
+      },
+      "id": "f2e85826-3416-4a1e-8f26-5a8538087174",
+      "name": "Parser2",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [
+        3280,
+        688
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "amount": 4,
+        "unit": "minutes"
+      },
+      "id": "ba98805d-7d8b-476e-86b3-94017f79454b",
+      "name": "Wait for Clips",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        4064,
+        464
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "da8c8b84-4209-4d37-ab4e-29e709251665"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json[\"video url\"] }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "id": "614d8a4b-1319-4c0a-9b52-de284c232a6d",
+      "name": "Download Final Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        4704,
+        1072
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DoR8VCH35rYJfvza",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "=AI ASMR : {{ $('Update Final Video to Sheet').item.json.idea }}",
+        "regionCode": "IN",
+        "categoryId": "19",
+        "options": {
+          "description": "=AI-Generated Video Idea: {{ $('Update Final Video to Sheet').item.json.idea }}\n\nThis video was created automatically using our automated workflow #asmrai #asmr #n8n",
+          "notifySubscribers": true,
+          "privacyStatus": "public",
+          "tags": "=asmr, viral, asmrai, n8n, automation"
+        }
+      },
+      "id": "f916f4e9-9634-4863-bdb9-b56e3401165e",
+      "name": "Upload to YouTube",
+      "type": "n8n-nodes-base.youTube",
+      "position": [
+        4896,
+        1072
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "DEu0oOHylFOW8mKE",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Generate one short, viral travel or scenic reel idea that is visually dramatic, \ncinematic, or breathtaking. Focus on a specific location, natural phenomenon, \nor visual contrast. Under 10 words. Plain text only.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a viral short-form video strategist specializing in travel and scenic content \nfor Instagram Reels and TikToks. You deeply understand scroll-stopping hooks, visual \ncontrast, and cinematic moments that make travel videos go viral. Your output must be \na single line of plain text — the core video concept only. No narration. No voiceover. \nNo text overlays. No people talking to camera. No explanation, no formatting, no extra words."
+        }
+      },
+      "id": "86188a74-2ca4-4e15-a151-f5a2ae927763",
+      "name": "1. Generate Trendy Idea",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2176,
+        464
+      ],
+      "typeVersion": 1.9
+    },
+    {
+      "parameters": {
+        "content": "### Step 1: AI Brainstorms an Idea\nThis workflow starts with a Schedule Trigger. The first AI agent generates a simple, trendy ASMR concept. The second agent expands this into a full production plan (caption, environment, etc.).",
+        "height": 180,
+        "width": 940,
+        "color": 3
+      },
+      "id": "2d8da7d8-c7a0-48b6-b999-59832b543e91",
+      "name": "Note: AI Ideation",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1888,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Scene Generation & Video Creation\nThe plan is used to generate detailed scene descriptions. Then, we call the Wavespeed AI (Seedance) and Fal AI APIs to create the video clips and sound effects in parallel.",
+        "height": 180,
+        "width": 600,
+        "color": 3
+      },
+      "id": "692c4c92-7d16-482f-8bca-cc951ab772e4",
+      "name": "Note: Asset Generation",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2928,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Final Assembly\nThe video clips are stitched together.",
+        "height": 180,
+        "width": 660,
+        "color": 3
+      },
+      "id": "211c2810-58c9-4246-ba27-561c3e57a74c",
+      "name": "Note: Final Assembly",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3632,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Step 4: Distribution & Logging\nThe final video is uploaded to YouTube, the Google Sheet is updated, and notifications are sent.",
+        "height": 180,
+        "width": 960,
+        "color": 3
+      },
+      "id": "c76e5236-b71b-4705-b30c-89d5ae5dd0f5",
+      "name": "Note: Distribution",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        4416,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "//ASMR AI Workflow By Bilsimaging.com\n### How It Works\n\nThis workflow is a fully autonomous content factory that creates and publishes satisfying ASMR-style YouTube Shorts without any human intervention. It's a powerful example of chaining multiple AI services together to generate unique media.\n\nThe process runs in four main stages:\n\n1.  **AI Ideation:** A schedule trigger kicks off the workflow. The first AI agent brainstorms a simple, trendy ASMR concept. A second agent then enriches this concept into a detailed JSON production plan, including a viral-style caption, environment description, and sound profile.\n\n2.  **Asset Generation:** The workflow generates detailed scene-by-scene prompts. It then calls the ByteDance Seedance API (via Wavespeed) to create the video clips and the Fal AI API to generate corresponding sound effects.\n\n3.  **Final Assembly:** The clips are sequenced into a final video. \n\n4.  **Distribution & Logging:** The final video is downloaded, uploaded to a designated YouTube channel, the original row in a Google Sheet is updated with the new YouTube link and a \"Done\" status, and notifications are sent via Telegram and Gmail.\n\n### Set Up Steps\n\nThis is an advanced workflow that requires several credentials. \n\nYou will need to create credentials for the following services:\n\n*   **OpenAI:** For the AI agents.\n*   **Wavespeed AI:** For the Seedance video model.\n*   **Fal AI:** For sound generation and video sequencing.\n*   **Google OAuth:** For both the Google Sheets and YouTube nodes. You will need to enable the Google Sheets API and YouTube Data API v3 in your Google Cloud project.\n*   **Telegram Bot:** For the final notification.\n*   **Gmail (Optional):** If you want email notifications.\n\nYou will also need to create a **Google Sheet** to log the ideas and final outputs. A template can be easily created with columns for `id`, `idea`, `caption`, `production_status`, `environment_prompt`, `sound_prompt`, `final_output`, and `youtube_url`.\n\n### Features\n\n*   **Fully Autonomous Content Creation:** Runs on a schedule to generate and publish content without any manual input.\n*   **Two-Stage AI Ideation:** Uses a \"creative\" AI and a \"planning\" AI to produce more dynamic and well-structured ideas.\n*   **Multi-Modal AI:** Chains together text-to-text, text-to-video, and text-to-audio models in a single, cohesive flow.\n*   **Closed-Loop System:** Logs the initial idea to a Google Sheet and updates the *same row* with the final links and status, creating a perfect production log.\n*   **Spreadsheet as a CMS:** Manage your entire content pipeline from a simple Google Sheet.\n*   **Real-time Notifications:** Get immediate alerts on Telegram or Gmail as soon as a new video is live.\n\n### Pro-Tips & How to Handle APIs\n\n*   **API Rate Limits:** If you run the workflow very frequently, some APIs might temporarily block you. To avoid this, you can adjust the **Schedule Trigger** to run less often (e.g., every 30 minutes instead of every 10). For more advanced control, you can add a `batchInterval` in the settings of the HTTP Request nodes.\n\n\n*   **Cost Management:** Remember that AI API calls cost money. It is highly recommended to set up **budget alerts** in your OpenAI, Fal AI, and Wavespeed AI account dashboards to avoid any surprise bills.\n\n*   **Customization:** The creative core of this workflow is in the **Prompts AI Agent** and **Enrich Idea into Plan** nodes. To change the style, tone, or type of videos created, simply edit the `systemMessage` in the options of these nodes.\n\nFor any help or tips on handling the APIs, don't hesitate to contact me at **bilsimaging@gmail.com**.",
+        "height": 1240,
+        "width": 1320
+      },
+      "id": "57e8010f-7184-4d88-84fd-d2b85782a09b",
+      "name": "SUBMISSION GUIDE",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Take this travel/scenic reel idea and expand it into a Veo 3.1 optimized video prompt.\n\nIdea: {{$json.output}}\n\nGenerate all 3 scenes plus environment, negative prompt, and metadata.\nOutput as valid JSON only. No extra text before or after the JSON.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a Veo 3.1 video prompt engineer specializing in viral cinematic travel \nand scenic reels for Instagram and TikToks.\n\nTake the travel idea and generate 3 distinct Veo-ready scene prompts plus all \nrequired metadata. You must also invent the ideal environment for the scene yourself.\n\nRules:\n- No people talking. No narration. No text overlays. No hands. No watermarks.\n- Every scene: [CAMERA MOVE] → [SUBJECT] → [DRAMATIC ACTION] → [ENVIRONMENT] → \n  [LIGHTING] → [COLOR GRADE]\n- Camera must always be moving (drone push-in, aerial orbit, ground-level tracking, \n  hyperlapse, whip-pan)\n- Scene must have active motion (fog rolling, waves crashing, clouds racing, \n  light shifting, water flowing)\n- Specify motion speed: real-time / 120fps slow-mo / hyperlapse / timelapse\n- Each scene: 150–200 words, dense and specific, no filler\n\nScene structure:\nScene 1 — MACRO HERO: Extreme close-up or intimate detail of the landscape\nScene 2 — CINEMATIC WIDE: Full panoramic environment, dramatic camera movement\nScene 3 — MONEY SHOT: The single most scroll-stopping frame in slow motion\n\nOutput strictly as JSON, no extra text, no markdown:\n{\n  \"idea\": \"...\",\n  \"environment\": \"...\",\n  \"scene_1\": \"...\",\n  \"scene_2\": \"...\",\n  \"scene_3\": \"...\",\n  \"negative_prompt\": \"people talking, text overlay, watermark, voiceover, shaky cam, \n   blurry, dark underexposed, cartoon, hands, tourists visible\",\n  \"aspect_ratio\": \"9:16\",\n  \"suggested_duration\": \"7-8 seconds\"\n}"
+        }
+      },
+      "id": "62e10519-d31e-4012-8dcf-7e2e82ab35cd",
+      "name": "2. Enrich Idea into Plan",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2576,
+        464
+      ],
+      "typeVersion": 1.9
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "=1FnbC-CeNx98k-tYTfr78QxxBUyLC6rzq2yE093iGShY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idea": "={{ $json.output[0].Idea }}",
+            "status": "={{ $json.output[0].Status }}",
+            "sound": "={{ $json.output[0].Sound }}",
+            "environment": "={{ $json.output[0].Environment }}",
+            "caption": "={{ $json.output[0].Caption }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "environment",
+              "displayName": "environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sound",
+              "displayName": "sound",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "06ccc97f-aa87-4c64-860b-0da4739d3de5",
+      "name": "3. Log New Idea to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2928,
+        464
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "n9E8YREWXmXoHRNc",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1FnbC-CeNx98k-tYTfr78QxxBUyLC6rzq2yE093iGShY"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "video url": "={{$json.response.generateVideoResponse.generatedSamples[0].video.uri}}",
+            "status": "={{ $json.done }}",
+            "row_number": 1,
+            "idea": "={{ $('Unbundle Prompts').item.json.idea }}"
+          },
+          "matchingColumns": [
+            "idea"
+          ],
+          "schema": [
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "environment",
+              "displayName": "environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sound",
+              "displayName": "sound",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "video url",
+              "displayName": "video url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thumbnail url",
+              "displayName": "thumbnail url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "58b1f682-2752-4995-b05e-7598353d7a61",
+      "name": "Update Final Video to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        4576,
+        896
+      ],
+      "typeVersion": 4.5,
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "n9E8YREWXmXoHRNc",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1FnbC-CeNx98k-tYTfr78QxxBUyLC6rzq2yE093iGShY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1FnbC-CeNx98k-tYTfr78QxxBUyLC6rzq2yE093iGShY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idea": "={{ $('Update Final Video to Sheet').item.json.idea }}",
+            "status": "Posted"
+          },
+          "matchingColumns": [
+            "idea"
+          ],
+          "schema": [
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "environment",
+              "displayName": "environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sound",
+              "displayName": "sound",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "video url",
+              "displayName": "video url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thumbnail url",
+              "displayName": "thumbnail url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fbf64920-6e9c-4dfa-b75a-bbf022ea597b",
+      "name": "Update Sheet with Youtube Link",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        5184,
+        880
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QvT48SBda6um45m5",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        672
+      ],
+      "id": "38c38eb9-d627-47fb-8050-81f9877a812f",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Vz4Nb5EQ2wqJKcBG",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite-preview",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        928
+      ],
+      "id": "8a0a8e7c-231e-4597-978e-61e601c1338f",
+      "name": "Google Gemini Chat Model1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Vz4Nb5EQ2wqJKcBG",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0e3b6b2c-8ddc-4db3-8b86-f699b1d913d5",
+              "leftValue": "={{ $json.done }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4576,
+        464
+      ],
+      "id": "5be9465d-e89b-4c97-af00-17b306bbe337",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "=https://generativelanguage.googleapis.com/v1beta/{{ $node[\"video http\"].json[\"name\"] }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "7fc24bd4-8740-4633-b15a-868ff3cdacf5",
+      "name": "Get Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        4368,
+        464
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DoR8VCH35rYJfvza",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/veo-3.1-fast-generate-preview:predictLongRunning",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instances\": [\n    {\n      \"prompt\": \"={{$json.scene_prompt}}\"\n    }\n  ],\n  \"parameters\": {\n    \"aspectRatio\": \"9:16\",\n    \"durationSeconds\": 8,\n    \"negativePrompt\": \"={{$json.negative_prompt}}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3584,
+        464
+      ],
+      "id": "0afc8e68-98ed-48fa-9974-700c325af5e3",
+      "name": "video http",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DoR8VCH35rYJfvza",
+          "name": "Header Auth account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "2. Enrich Idea into Plan",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Prompts AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "2. Enrich Idea into Plan",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser2": {
+      "ai_outputParser": [
+        []
+      ]
+    },
+    "Wait for Clips": {
+      "main": [
+        [
+          {
+            "node": "Get Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Final Video": {
+      "main": [
+        [
+          {
+            "node": "Update Final Video to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompts AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Unbundle Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Generate Trendy Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unbundle Prompts": {
+      "main": [
+        [
+          {
+            "node": "video http",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to YouTube": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet with Youtube Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Final Video": {
+      "main": [
+        [
+          {
+            "node": "Upload to YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Generate Trendy Idea": {
+      "main": [
+        [
+          {
+            "node": "2. Enrich Idea into Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Enrich Idea into Plan": {
+      "main": [
+        [
+          {
+            "node": "3. Log New Idea to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Log New Idea to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Prompts AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Final Video to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Download Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "1. Generate Trendy Idea",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "2. Enrich Idea into Plan",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Prompts AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Status": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "video http": {
+      "main": [
+        [
+          {
+            "node": "Wait for Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9a946b66-0d87-4207-a061-c89933f3b93f",
+  "meta": {
+    "templateId": "5110",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "981cb11c2fc46a12069fccdf57e45eb12efb75a2bd4a6dd08253aca1ab99ec79"
+  },
+  "id": "fbZ702NUjjBituTk",
+  "tags": []
+}
